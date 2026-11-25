@@ -1,0 +1,4 @@
+# 项目排除路径
+/governance/target/
+/identity/target/
+/timetable/target/

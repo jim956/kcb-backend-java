@@ -1,0 +1,72 @@
+package cn.kcb.identity;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.http.*;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class LoginGuard {
+    private static final DefaultRedisScript<Long> WAIT = new DefaultRedisScript<>("""
+        local wait = 0
+        for _,k in ipairs(KEYS) do
+          if tonumber(redis.call('GET', k) or 0) >= tonumber(ARGV[1]) then
+            wait = math.max(wait, redis.call('TTL', k), 1)
+          end
+        end
+        return wait
+        """, Long.class);
+    private static final DefaultRedisScript<Long> FAIL = new DefaultRedisScript<>("""
+        for _,k in ipairs(KEYS) do
+          if redis.call('INCR',k)==1 then redis.call('EXPIRE',k,ARGV[1]) end
+        end
+        return 1
+        """, Long.class);
+    private final StringRedisTemplate redis;
+    private final Accounts accounts;
+    private final int limit, window;
+
+    public LoginGuard(StringRedisTemplate redis, Accounts accounts, @Value("${kcb.login-limit}") int limit,
+                      @Value("${kcb.login-window-seconds}") int window) {
+        this.redis=redis;
+        this.accounts=accounts;
+        this.limit=limit;
+        this.window=window;
+    }
+
+    private List<String> keys(String login,String source) {
+        String encoded = Base64.getUrlEncoder().encodeToString(login.getBytes(StandardCharsets.UTF_8));
+        return List.of("login:account:"+encoded, "login:source:"+source);
+    }
+
+    void check(String login,String source) {
+        Long wait = redis.execute(WAIT,keys(login,source),Integer.toString(limit));
+        if (wait != null && wait > 0) {
+            accounts.audit(login,source,"restricted");
+            throw new SlowDown(wait);
+        }
+    }
+    void failed(String login,String source) {
+        redis.execute(FAIL,keys(login,source),Integer.toString(window));
+        accounts.audit(login,source,"bad_credentials");
+        check(login,source);
+    }
+
+    static class SlowDown extends ResponseStatusException {
+        private final long wait;
+        SlowDown(long wait) {
+            super(HttpStatus.TOO_MANY_REQUESTS,"请在 "+wait+" 秒后重试");
+            this.wait=wait;
+        }
+        @Override public HttpHeaders getHeaders() {
+            HttpHeaders headers = new HttpHeaders();
+            headers.set(HttpHeaders.RETRY_AFTER,Long.toString(wait));
+            return headers;
+        }
+    }
+}
