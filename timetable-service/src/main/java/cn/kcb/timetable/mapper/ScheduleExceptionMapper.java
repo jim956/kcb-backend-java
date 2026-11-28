@@ -1,34 +1,70 @@
 package cn.kcb.timetable.mapper;
 
 import cn.kcb.timetable.entity.ExceptionView;
+import cn.kcb.timetable.entity.ScheduleExceptionEntity;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.time.LocalDate;
 import java.util.List;
-import org.apache.ibatis.annotations.Delete;
-import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
+import org.springframework.dao.DuplicateKeyException;
 
 @Mapper
-public interface ScheduleExceptionMapper {
-    @Insert("""
-            INSERT INTO schedule_exception(rule_id,original_date,target_date,first_slot,last_slot)
-            VALUES(#{ruleId},#{originalDate},#{targetDate},#{firstSlot},#{lastSlot})
-            ON DUPLICATE KEY UPDATE target_date=VALUES(target_date),
-              first_slot=VALUES(first_slot),last_slot=VALUES(last_slot)
-            """)
-    void upsert(@Param("ruleId") long ruleId, @Param("originalDate") LocalDate originalDate,
-                @Param("targetDate") LocalDate targetDate, @Param("firstSlot") Integer firstSlot,
-                @Param("lastSlot") Integer lastSlot);
+public interface ScheduleExceptionMapper extends BaseMapper<ScheduleExceptionEntity> {
+    default void upsert(long ruleId, LocalDate originalDate, LocalDate targetDate,
+                        Integer firstSlot, Integer lastSlot) {
+        ScheduleExceptionEntity existing = selectOne(new LambdaQueryWrapper<ScheduleExceptionEntity>()
+                .eq(ScheduleExceptionEntity::getRuleId, ruleId)
+                .eq(ScheduleExceptionEntity::getOriginalDate, originalDate));
+        if (existing == null) {
+            ScheduleExceptionEntity row = new ScheduleExceptionEntity();
+            row.setRuleId(ruleId);
+            row.setOriginalDate(originalDate);
+            row.setTargetDate(targetDate);
+            row.setFirstSlot(firstSlot);
+            row.setLastSlot(lastSlot);
+            try {
+                insert(row);
+                return;
+            } catch (DuplicateKeyException ignored) {
+                // 并发写入时回退为更新
+            }
+        }
+        update(null, new LambdaUpdateWrapper<ScheduleExceptionEntity>()
+                .eq(ScheduleExceptionEntity::getRuleId, ruleId)
+                .eq(ScheduleExceptionEntity::getOriginalDate, originalDate)
+                .set(ScheduleExceptionEntity::getTargetDate, targetDate)
+                .set(ScheduleExceptionEntity::getFirstSlot, firstSlot)
+                .set(ScheduleExceptionEntity::getLastSlot, lastSlot));
+    }
 
-    @Select("SELECT e.rule_id,e.original_date,e.target_date,e.first_slot,e.last_slot "
-            + "FROM schedule_exception e JOIN course_rule r ON r.id=e.rule_id WHERE r.term_id=#{term}")
-    List<ExceptionView> selectByTerm(@Param("term") long term);
+    default List<ExceptionView> selectByTerm(long term) {
+        return selectList(new LambdaQueryWrapper<ScheduleExceptionEntity>()
+                .apply("rule_id IN (SELECT id FROM course_rule WHERE term_id = {0})", term))
+                .stream().map(ScheduleExceptionMapper::view).toList();
+    }
 
-    @Select("SELECT rule_id,original_date,target_date,first_slot,last_slot "
-            + "FROM schedule_exception WHERE rule_id=#{rule} ORDER BY original_date")
-    List<ExceptionView> selectByRule(@Param("rule") long rule);
+    default List<ExceptionView> selectByRule(long rule) {
+        return selectList(new LambdaQueryWrapper<ScheduleExceptionEntity>()
+                .eq(ScheduleExceptionEntity::getRuleId, rule)
+                .orderByAsc(ScheduleExceptionEntity::getOriginalDate))
+                .stream().map(ScheduleExceptionMapper::view).toList();
+    }
 
-    @Delete("DELETE FROM schedule_exception WHERE rule_id=#{rule} AND original_date=#{date}")
-    int delete(@Param("rule") long rule, @Param("date") LocalDate date);
+    default int delete(long rule, LocalDate date) {
+        return delete(new LambdaQueryWrapper<ScheduleExceptionEntity>()
+                .eq(ScheduleExceptionEntity::getRuleId, rule)
+                .eq(ScheduleExceptionEntity::getOriginalDate, date));
+    }
+
+    private static ExceptionView view(ScheduleExceptionEntity entity) {
+        ExceptionView view = new ExceptionView();
+        view.setRuleId(entity.getRuleId());
+        view.setOriginalDate(entity.getOriginalDate());
+        view.setTargetDate(entity.getTargetDate());
+        view.setFirstSlot(entity.getFirstSlot());
+        view.setLastSlot(entity.getLastSlot());
+        return view;
+    }
 }

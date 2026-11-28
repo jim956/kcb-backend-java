@@ -1,16 +1,43 @@
 package cn.kcb.assistant.mapper;
 
-import org.apache.ibatis.annotations.Insert;
+import cn.kcb.assistant.entity.AiUsageEntity;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import java.time.LocalDate;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
+import org.springframework.dao.DuplicateKeyException;
 
 @Mapper
-public interface AiUsageMapper {
-    @Insert("INSERT INTO ai_usage(owner,day,runs) VALUES(#{owner},CURRENT_DATE,1) "
-            + "ON DUPLICATE KEY UPDATE runs=runs+1")
-    void increment(@Param("owner") long owner);
+public interface AiUsageMapper extends BaseMapper<AiUsageEntity> {
+    default void increment(long owner) {
+        LocalDate day = LocalDate.now();
+        int changed = update(null, new LambdaUpdateWrapper<AiUsageEntity>()
+                .eq(AiUsageEntity::getOwner, owner)
+                .eq(AiUsageEntity::getDay, day)
+                .setIncrBy(AiUsageEntity::getRuns, 1));
+        if (changed > 0) {
+            return;
+        }
+        AiUsageEntity usage = new AiUsageEntity();
+        usage.setOwner(owner);
+        usage.setDay(day);
+        usage.setRuns(1);
+        try {
+            insert(usage);
+        } catch (DuplicateKeyException ignored) {
+            update(null, new LambdaUpdateWrapper<AiUsageEntity>()
+                    .eq(AiUsageEntity::getOwner, owner)
+                    .eq(AiUsageEntity::getDay, day)
+                    .setIncrBy(AiUsageEntity::getRuns, 1));
+        }
+    }
 
-    @Select("SELECT runs FROM ai_usage WHERE owner=#{owner} AND day=CURRENT_DATE")
-    Integer runs(@Param("owner") long owner);
+    default Integer runs(long owner) {
+        AiUsageEntity usage = selectOne(new LambdaQueryWrapper<AiUsageEntity>()
+                .select(AiUsageEntity::getRuns)
+                .eq(AiUsageEntity::getOwner, owner)
+                .eq(AiUsageEntity::getDay, LocalDate.now()));
+        return usage == null ? null : usage.getRuns();
+    }
 }

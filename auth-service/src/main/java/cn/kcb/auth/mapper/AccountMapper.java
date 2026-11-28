@@ -1,25 +1,53 @@
 package cn.kcb.auth.mapper;
 
 import cn.kcb.auth.entity.Account;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
+import org.springframework.dao.DuplicateKeyException;
 
 @Mapper
 public interface AccountMapper extends BaseMapper<Account> {
-    @Select("SELECT id,login,display_name,password_hash,administrator FROM account WHERE login=#{login}")
-    Account byLogin(@Param("login") String login);
+    default Account byLogin(String login) {
+        return selectOne(new LambdaQueryWrapper<Account>()
+                .eq(Account::getLogin, login));
+    }
 
-    @Select("SELECT administrator FROM account WHERE id=#{owner}")
-    Boolean admin(@Param("owner") long owner);
+    default Boolean admin(long owner) {
+        Account account = selectOne(new LambdaQueryWrapper<Account>()
+                .select(Account::getAdministrator)
+                .eq(Account::getId, owner));
+        return account == null ? null : account.getAdministrator();
+    }
 
-    @Insert("INSERT INTO account(login,display_name,password_hash) VALUES(#{login},#{name},#{hash}) "
-            + "ON DUPLICATE KEY UPDATE login=VALUES(login)")
-    void seed(@Param("login") String login, @Param("name") String name, @Param("hash") String hash);
+    default void seed(String login, String name, String hash) {
+        if (selectCount(new LambdaQueryWrapper<Account>().eq(Account::getLogin, login)) > 0) {
+            return;
+        }
+        Account account = new Account();
+        account.setLogin(login);
+        account.setDisplayName(name);
+        account.setPasswordHash(hash);
+        try {
+            insert(account);
+        } catch (DuplicateKeyException ignored) {
+            // 已存在即保持原账号
+        }
+    }
 
-    @Insert("INSERT INTO account(login,display_name,password_hash,administrator) "
-            + "VALUES('admin','管理员',#{hash},TRUE) ON DUPLICATE KEY UPDATE login=VALUES(login)")
-    void bootstrapAdmin(@Param("hash") String hash);
+    default void bootstrapAdmin(String hash) {
+        if (selectCount(new LambdaQueryWrapper<Account>().eq(Account::getLogin, "admin")) > 0) {
+            return;
+        }
+        Account account = new Account();
+        account.setLogin("admin");
+        account.setDisplayName("管理员");
+        account.setPasswordHash(hash);
+        account.setAdministrator(true);
+        try {
+            insert(account);
+        } catch (DuplicateKeyException ignored) {
+            // 已存在即保持原账号
+        }
+    }
 }

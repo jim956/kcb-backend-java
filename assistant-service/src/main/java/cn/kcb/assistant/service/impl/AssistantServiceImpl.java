@@ -524,7 +524,7 @@ public class AssistantServiceImpl implements AssistantService {
         for (String id : runs.expired()) {
             fail(id, "执行中断");
         }
-        runs.purgeEvents();
+        events.purgeEvents();
     }
 
     @Override

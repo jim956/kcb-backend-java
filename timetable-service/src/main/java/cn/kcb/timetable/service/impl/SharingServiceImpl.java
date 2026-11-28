@@ -11,7 +11,7 @@ import cn.kcb.common.api.Term;
 import cn.kcb.common.api.Week;
 import cn.kcb.timetable.entity.EmptyWeekEntity;
 import cn.kcb.timetable.entity.FriendView;
-import cn.kcb.timetable.entity.GroupView;
+import cn.kcb.timetable.entity.GroupMemberEntity;
 import cn.kcb.timetable.entity.SocialEventEntity;
 import cn.kcb.timetable.entity.StudyGroupEntity;
 import cn.kcb.timetable.mapper.EmptyWeekMapper;
@@ -22,12 +22,14 @@ import cn.kcb.timetable.mapper.StudyGroupMapper;
 import cn.kcb.timetable.mapper.TimetableGrantMapper;
 import cn.kcb.timetable.service.ScheduleService;
 import cn.kcb.timetable.service.SharingService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -116,8 +118,24 @@ public class SharingServiceImpl implements SharingService {
 
     @Override
     public List<Group> groups(long owner) {
-        return groups.groups(owner).stream()
-                .map(g -> new Group(g.getId(), g.getName(), Boolean.TRUE.equals(g.getAccepted())))
+        List<GroupMemberEntity> rows = members.selectList(new LambdaQueryWrapper<GroupMemberEntity>()
+                .eq(GroupMemberEntity::getMember, owner)
+                .orderByAsc(GroupMemberEntity::getGroupId));
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, StudyGroupEntity> groupsById = new HashMap<>();
+        for (StudyGroupEntity group : groups.selectBatchIds(
+                rows.stream().map(GroupMemberEntity::getGroupId).distinct().toList())) {
+            groupsById.put(group.getId(), group);
+        }
+        return rows.stream()
+                .filter(row -> groupsById.containsKey(row.getGroupId()))
+                .map(row -> {
+                    StudyGroupEntity group = groupsById.get(row.getGroupId());
+                    return new Group(group.getId(), group.getName(),
+                            Boolean.TRUE.equals(row.getAccepted()));
+                })
                 .toList();
     }
 

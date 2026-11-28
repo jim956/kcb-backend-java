@@ -1,31 +1,67 @@
 package cn.kcb.timetable.mapper;
 
+import cn.kcb.timetable.entity.GroupMemberEntity;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.util.List;
-import org.apache.ibatis.annotations.Delete;
-import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
+import org.springframework.dao.DuplicateKeyException;
 
 @Mapper
-public interface GroupMemberMapper {
-    @Select("SELECT COUNT(*) FROM group_member WHERE group_id=#{group} AND member=#{user} "
-            + "AND accepted=TRUE")
-    int member(@Param("group") long group, @Param("user") long user);
+public interface GroupMemberMapper extends BaseMapper<GroupMemberEntity> {
+    default int member(long group, long user) {
+        return selectCount(new LambdaQueryWrapper<GroupMemberEntity>()
+                .eq(GroupMemberEntity::getGroupId, group)
+                .eq(GroupMemberEntity::getMember, user)
+                .eq(GroupMemberEntity::getAccepted, true)).intValue();
+    }
 
-    @Select("SELECT member FROM group_member WHERE group_id=#{group} AND accepted=TRUE ORDER BY member")
-    List<Long> members(@Param("group") long group);
+    default List<Long> members(long group) {
+        return selectList(new LambdaQueryWrapper<GroupMemberEntity>()
+                .select(GroupMemberEntity::getMember)
+                .eq(GroupMemberEntity::getGroupId, group)
+                .eq(GroupMemberEntity::getAccepted, true)
+                .orderByAsc(GroupMemberEntity::getMember))
+                .stream().map(GroupMemberEntity::getMember).toList();
+    }
 
-    @Insert("INSERT IGNORE INTO group_member(group_id,member,accepted) VALUES(#{group},#{member},FALSE)")
-    int insertIgnore(@Param("group") long group, @Param("member") long member);
+    default int insertIgnore(long group, long member) {
+        if (selectCount(new LambdaQueryWrapper<GroupMemberEntity>()
+                .eq(GroupMemberEntity::getGroupId, group)
+                .eq(GroupMemberEntity::getMember, member)) > 0) {
+            return 0;
+        }
+        GroupMemberEntity row = new GroupMemberEntity();
+        row.setGroupId(group);
+        row.setMember(member);
+        row.setAccepted(false);
+        try {
+            insert(row);
+        } catch (DuplicateKeyException ignored) {
+            return 0;
+        }
+        return 1;
+    }
 
-    @Insert("INSERT INTO group_member(group_id,member,accepted) VALUES(#{group},#{member},TRUE)")
-    void insertOwner(@Param("group") long group, @Param("member") long member);
+    default void insertOwner(long group, long member) {
+        GroupMemberEntity row = new GroupMemberEntity();
+        row.setGroupId(group);
+        row.setMember(member);
+        row.setAccepted(true);
+        insert(row);
+    }
 
-    @Update("UPDATE group_member SET accepted=TRUE WHERE group_id=#{group} AND member=#{member}")
-    int accept(@Param("group") long group, @Param("member") long member);
+    default int accept(long group, long member) {
+        return update(null, new LambdaUpdateWrapper<GroupMemberEntity>()
+                .eq(GroupMemberEntity::getGroupId, group)
+                .eq(GroupMemberEntity::getMember, member)
+                .set(GroupMemberEntity::getAccepted, true));
+    }
 
-    @Delete("DELETE FROM group_member WHERE group_id=#{group} AND member=#{member}")
-    void delete(@Param("group") long group, @Param("member") long member);
+    default void delete(long group, long member) {
+        delete(new LambdaQueryWrapper<GroupMemberEntity>()
+                .eq(GroupMemberEntity::getGroupId, group)
+                .eq(GroupMemberEntity::getMember, member));
+    }
 }

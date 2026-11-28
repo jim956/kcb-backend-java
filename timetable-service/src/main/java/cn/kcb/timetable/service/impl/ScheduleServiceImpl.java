@@ -12,10 +12,8 @@ import cn.kcb.common.api.TermSnapshot;
 import cn.kcb.common.api.Week;
 import cn.kcb.timetable.entity.CourseEntity;
 import cn.kcb.timetable.entity.CourseRuleEntity;
-import cn.kcb.timetable.entity.CourseRuleView;
 import cn.kcb.timetable.entity.ExceptionView;
 import cn.kcb.timetable.entity.KnowledgeEventOutboxEntity;
-import cn.kcb.timetable.entity.ProjectionPieceView;
 import cn.kcb.timetable.entity.SlotEntity;
 import cn.kcb.timetable.entity.TermEntity;
 import cn.kcb.timetable.mapper.CourseMapper;
@@ -142,7 +140,21 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Override
     public List<Rule> rules(long termId) {
-        return rules.selectViews(termId).stream().map(this::rule).toList();
+        List<CourseRuleEntity> rows = rules.selectList(new LambdaQueryWrapper<CourseRuleEntity>()
+                .eq(CourseRuleEntity::getTermId, termId)
+                .orderByAsc(CourseRuleEntity::getId));
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, CourseEntity> coursesById = new HashMap<>();
+        for (CourseEntity course : courses.selectBatchIds(
+                rows.stream().map(CourseRuleEntity::getCourseId).distinct().toList())) {
+            coursesById.put(course.getId(), course);
+        }
+        return rows.stream()
+                .filter(row -> coursesById.containsKey(row.getCourseId()))
+                .map(row -> rule(row, coursesById.get(row.getCourseId())))
+                .toList();
     }
 
     @Override
@@ -308,9 +320,9 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Override
     public List<ProjectionPiece> projectionPieces(long termId, long version) {
-        return rules.projectionPieces(termId).stream()
-                .map(p -> new ProjectionPiece(value(p.getPosition()), value(p.getPage()), p.getText(),
-                        p.getCourse(), p.getTeacher(), p.getLocation()))
+        return rules(termId).stream()
+                .map(rule -> new ProjectionPiece((int) rule.id(), 1, rule.course(), rule.course(),
+                        rule.teacher(), rule.location()))
                 .toList();
     }
 
@@ -362,15 +374,12 @@ public class ScheduleServiceImpl implements ScheduleService {
                 entity.getWeeks(), entity.getZone(), entity.getVersion());
     }
 
-    private Rule rule(CourseRuleView view) {
-        List<Integer> weeks = Arrays.stream(view.getWeeks().split(","))
+    private Rule rule(CourseRuleEntity entity, CourseEntity course) {
+        List<Integer> weeks = Arrays.stream(entity.getWeeks().split(","))
                 .map(Integer::valueOf).toList();
-        return new Rule(view.getId(), view.getCourse(), view.getWeekday(), view.getFirstSlot(),
-                view.getLastSlot(), weeks, view.getLocation(), view.getTeacher(), view.getCourseId());
-    }
-
-    private static int value(Integer value) {
-        return value == null ? 0 : value;
+        return new Rule(entity.getId(), course.getName(), entity.getWeekday(), entity.getFirstSlot(),
+                entity.getLastSlot(), weeks, entity.getLocation(), course.getTeacher(),
+                entity.getCourseId());
     }
 
     private static ResponseStatusException bad(String reason) {

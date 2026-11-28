@@ -1,65 +1,130 @@
 package cn.kcb.timetable.mapper;
 
 import cn.kcb.timetable.entity.TimetableImportEntity;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface TimetableImportMapper extends BaseMapper<TimetableImportEntity> {
-    String COLUMNS = "id,owner,term_id,file_id,format,payload,state,draft,version,base_version,"
-            + "error,confirm_key,inserted,dispatched";
+    default TimetableImportEntity find(long owner, String id) {
+        return selectOne(new LambdaQueryWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .eq(TimetableImportEntity::getOwner, owner));
+    }
 
-    @Select("SELECT " + COLUMNS + " FROM timetable_import WHERE id=#{id} AND owner=#{owner}")
-    TimetableImportEntity find(@Param("owner") long owner, @Param("id") String id);
+    default TimetableImportEntity findForUpdate(long owner, String id) {
+        return selectOne(new LambdaQueryWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .eq(TimetableImportEntity::getOwner, owner)
+                .last("FOR UPDATE"));
+    }
 
-    @Select("SELECT " + COLUMNS + " FROM timetable_import WHERE id=#{id} AND owner=#{owner} FOR UPDATE")
-    TimetableImportEntity findForUpdate(@Param("owner") long owner, @Param("id") String id);
+    default TimetableImportEntity queued(String id) {
+        return selectOne(new LambdaQueryWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .eq(TimetableImportEntity::getState, "queued")
+                .last("FOR UPDATE"));
+    }
 
-    @Select("SELECT " + COLUMNS + " FROM timetable_import WHERE id=#{id} AND state='queued' FOR UPDATE")
-    TimetableImportEntity queued(@Param("id") String id);
+    default List<String> history(long owner) {
+        return selectList(new LambdaQueryWrapper<TimetableImportEntity>()
+                .select(TimetableImportEntity::getId)
+                .eq(TimetableImportEntity::getOwner, owner)
+                .orderByAsc(TimetableImportEntity::getId))
+                .stream().map(TimetableImportEntity::getId).toList();
+    }
 
-    @Select("SELECT id FROM timetable_import WHERE owner=#{owner} ORDER BY id")
-    List<String> history(@Param("owner") long owner);
+    default void parsed(String id, String draft) {
+        update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .set(TimetableImportEntity::getState, "draft")
+                .set(TimetableImportEntity::getDraft, draft)
+                .set(TimetableImportEntity::getError, null)
+                .setIncrBy(TimetableImportEntity::getVersion, 1));
+    }
 
-    @Update("UPDATE timetable_import SET state='draft',draft=#{draft},version=version+1,error=NULL "
-            + "WHERE id=#{id}")
-    void parsed(@Param("id") String id, @Param("draft") String draft);
+    default void redraft(String id, String draft) {
+        update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .set(TimetableImportEntity::getDraft, draft)
+                .setIncrBy(TimetableImportEntity::getVersion, 1));
+    }
 
-    @Update("UPDATE timetable_import SET draft=#{draft},version=version+1 WHERE id=#{id}")
-    void redraft(@Param("id") String id, @Param("draft") String draft);
+    default void confirmed(String id, String key, int inserted) {
+        update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .set(TimetableImportEntity::getState, "confirmed")
+                .set(TimetableImportEntity::getConfirmKey, key)
+                .set(TimetableImportEntity::getInserted, inserted)
+                .set(TimetableImportEntity::getPayload, null)
+                .setIncrBy(TimetableImportEntity::getVersion, 1));
+    }
 
-    @Update("UPDATE timetable_import SET state='confirmed',confirm_key=#{key},inserted=#{inserted},"
-            + "payload=NULL,version=version+1 WHERE id=#{id}")
-    void confirmed(@Param("id") String id, @Param("key") String key, @Param("inserted") int inserted);
+    default void cancel(String id) {
+        update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .set(TimetableImportEntity::getState, "cancelled")
+                .set(TimetableImportEntity::getPayload, null)
+                .setIncrBy(TimetableImportEntity::getVersion, 1));
+    }
 
-    @Update("UPDATE timetable_import SET state='cancelled',payload=NULL,version=version+1 WHERE id=#{id}")
-    void cancel(@Param("id") String id);
+    default void requeue(String id) {
+        update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .set(TimetableImportEntity::getState, "queued")
+                .set(TimetableImportEntity::getDispatched, null)
+                .set(TimetableImportEntity::getError, null)
+                .setIncrBy(TimetableImportEntity::getVersion, 1));
+    }
 
-    @Update("UPDATE timetable_import SET state='queued',dispatched=NULL,error=NULL,version=version+1 "
-            + "WHERE id=#{id}")
-    void requeue(@Param("id") String id);
+    default void failed(String id, String error) {
+        update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .eq(TimetableImportEntity::getState, "queued")
+                .set(TimetableImportEntity::getState, "failed")
+                .set(TimetableImportEntity::getError, error)
+                .setIncrBy(TimetableImportEntity::getVersion, 1));
+    }
 
-    @Update("UPDATE timetable_import SET state='failed',error=#{error},version=version+1 "
-            + "WHERE id=#{id} AND state='queued'")
-    void failed(@Param("id") String id, @Param("error") String error);
+    default List<String> due() {
+        LocalDateTime threshold = LocalDateTime.now().minusMinutes(2);
+        return selectList(new LambdaQueryWrapper<TimetableImportEntity>()
+                .select(TimetableImportEntity::getId)
+                .eq(TimetableImportEntity::getState, "queued")
+                .and(w -> w.isNull(TimetableImportEntity::getDispatched)
+                        .or().lt(TimetableImportEntity::getDispatched, threshold))
+                .last("LIMIT 16"))
+                .stream().map(TimetableImportEntity::getId).toList();
+    }
 
-    @Select("SELECT id FROM timetable_import WHERE state='queued' AND "
-            + "(dispatched IS NULL OR dispatched<CURRENT_TIMESTAMP-INTERVAL 2 MINUTE) LIMIT 16")
-    List<String> due();
+    default void dispatched(String id) {
+        update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .eq(TimetableImportEntity::getState, "queued")
+                .set(TimetableImportEntity::getDispatched, LocalDateTime.now()));
+    }
 
-    @Update("UPDATE timetable_import SET dispatched=CURRENT_TIMESTAMP WHERE id=#{id} AND state='queued'")
-    void dispatched(@Param("id") String id);
+    default List<Map<String, Object>> tasks(String state, int offset) {
+        return selectMaps(new QueryWrapper<TimetableImportEntity>()
+                .select("id", "owner", "term_id", "format", "state", "error", "version", "inserted")
+                .eq(state != null && !state.isEmpty(), "state", state)
+                .orderByAsc("id")
+                .last("LIMIT 100 OFFSET " + offset));
+    }
 
-    @Select("SELECT id,owner,term_id,format,state,error,version,inserted FROM timetable_import "
-            + "WHERE (#{state}='' OR state=#{state}) ORDER BY id LIMIT 100 OFFSET #{offset}")
-    List<Map<String, Object>> tasks(@Param("state") String state, @Param("offset") int offset);
-
-    @Update("UPDATE timetable_import SET state='queued',error=NULL,dispatched=NULL,version=version+1 "
-            + "WHERE id=#{id} AND state='failed'")
-    int retry(@Param("id") String id);
+    default int retry(String id) {
+        return update(null, new LambdaUpdateWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getId, id)
+                .eq(TimetableImportEntity::getState, "failed")
+                .set(TimetableImportEntity::getState, "queued")
+                .set(TimetableImportEntity::getError, null)
+                .set(TimetableImportEntity::getDispatched, null)
+                .setIncrBy(TimetableImportEntity::getVersion, 1));
+    }
 }

@@ -1,21 +1,27 @@
 package cn.kcb.assistant.mapper;
 
 import cn.kcb.assistant.entity.AiMessageEntity;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface AiMessageMapper extends BaseMapper<AiMessageEntity> {
-    @Select("SELECT id,room,parent,role,content,attachment,checkpoint,sources "
-            + "FROM ai_message WHERE room=#{room} AND id=#{id}")
-    AiMessageEntity find(@Param("room") String room, @Param("id") String id);
+    default AiMessageEntity find(String room, String id) {
+        return selectOne(new LambdaQueryWrapper<AiMessageEntity>()
+                .eq(AiMessageEntity::getRoom, room)
+                .eq(AiMessageEntity::getId, id));
+    }
 
-    @Select("SELECT m.id,m.room,m.parent,m.role,m.content,m.attachment,m.checkpoint,m.sources "
-            + "FROM ai_message m JOIN ai_room r ON r.id=m.room WHERE m.id=#{id} AND r.owner=#{owner}")
-    AiMessageEntity owned(@Param("owner") long owner, @Param("id") String id);
+    default AiMessageEntity owned(long owner, String id) {
+        return selectOne(new LambdaQueryWrapper<AiMessageEntity>()
+                .eq(AiMessageEntity::getId, id)
+                .apply("room IN (SELECT id FROM ai_room WHERE owner = {0})", owner));
+    }
 
-    @Select("SELECT COUNT(*) FROM ai_message WHERE room=#{room} AND id=#{id}")
-    int exists(@Param("room") String room, @Param("id") String id);
+    default int exists(String room, String id) {
+        return selectCount(new LambdaQueryWrapper<AiMessageEntity>()
+                .eq(AiMessageEntity::getRoom, room)
+                .eq(AiMessageEntity::getId, id)).intValue();
+    }
 }
