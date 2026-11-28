@@ -1,0 +1,45 @@
+server:
+  port: 8086
+  error:
+    include-message: always
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: kcb-assistant
+  mvc:
+    async:
+      request-timeout: 45000
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        username: ${spring.cloud.nacos.discovery.username}
+        password: ${spring.cloud.nacos.discovery.password}
+    sentinel:
+      transport:
+        dashboard: ${spring.cloud.sentinel.transport.dashboard}
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 15000
+  datasource:
+    url: ${spring.datasource.url}
+    username: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+  flyway:
+    table: assistant_schema_history
+    baseline-on-migrate: true
+    baseline-version: 1
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+kcb:
+  agent-url: ${kcb.agent-url}
+  ai-daily-limit: ${kcb.ai-daily-limit}
+  internal-key: ${kcb.internal-key}

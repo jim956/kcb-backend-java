@@ -1,4 +1,59 @@
-# 项目排除路径
-/governance/target/
-/identity/target/
-/timetable/target/
+# ---------- Maven 构建产物 ----------
+target/
+*.class
+*.war
+*.ear
+*.hprof
+
+# ---------- IDE 配置 ----------
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+# Eclipse / Spring Tool Suite
+.classpath
+.project
+.settings/
+.factorypath
+# VS Code
+.vscode/
+# NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+
+# ---------- 本地配置与密钥 ----------
+# Spring 按 profile 拆分的配置文件（application-dev.yml 等），含本地地址/密码，不入库
+application-*
+# 其他本地覆盖配置（xxx-local.yml 等），不入库
+*-local.yml
+*-local.yaml
+*-local.properties
+# 环境变量文件
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# ---------- 日志与临时文件 ----------
+*.log
+logs/
+*.pid
+*.tmp
+*.bak
+*.swp
+*~
+hs_err_pid*
+replay_pid*
+
+# ---------- 操作系统 ----------
+.DS_Store
+._*
+Thumbs.db
+desktop.ini

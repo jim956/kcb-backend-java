@@ -1,0 +1,45 @@
+server:
+  port: 8082
+  error:
+    include-message: always
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: kcb-file
+  servlet:
+    multipart:
+      max-file-size: 64MB
+      max-request-size: 65MB
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        username: ${spring.cloud.nacos.discovery.username}
+        password: ${spring.cloud.nacos.discovery.password}
+    sentinel:
+      transport:
+        dashboard: ${spring.cloud.sentinel.transport.dashboard}
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 15000
+  datasource:
+    url: ${spring.datasource.url}
+    username: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+  flyway:
+    table: file_schema_history
+    baseline-on-migrate: true
+    baseline-version: 1
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+kcb:
+  files: ${kcb.files}
+  internal-key: ${kcb.internal-key}

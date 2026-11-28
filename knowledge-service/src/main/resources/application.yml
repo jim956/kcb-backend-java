@@ -1,0 +1,55 @@
+server:
+  port: 8085
+  error:
+    include-message: always
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: kcb-knowledge
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        username: ${spring.cloud.nacos.discovery.username}
+        password: ${spring.cloud.nacos.discovery.password}
+    sentinel:
+      transport:
+        dashboard: ${spring.cloud.sentinel.transport.dashboard}
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 15000
+  datasource:
+    url: ${spring.datasource.url}
+    username: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+  flyway:
+    table: knowledge_schema_history
+    baseline-on-migrate: true
+    baseline-version: 1
+  rabbitmq:
+    host: ${spring.rabbitmq.host}
+    username: ${spring.rabbitmq.username}
+    password: ${spring.rabbitmq.password}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+kcb:
+  vectors: ${kcb.vectors}
+  projections: ${kcb.projections}
+  search-url: ${kcb.search-url}
+  agent-url: ${kcb.agent-url}
+  neo4j-uri: ${kcb.neo4j-uri}
+  neo4j-username: ${kcb.neo4j-username}
+  neo4j-password: ${kcb.neo4j-password}
+  internal-key: ${kcb.internal-key}

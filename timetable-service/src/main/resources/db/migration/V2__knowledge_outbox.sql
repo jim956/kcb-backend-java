@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS knowledge_event_outbox (
+    id CHAR(36) PRIMARY KEY,
+    doc VARCHAR(64) NOT NULL,
+    version BIGINT NOT NULL,
+    deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    published BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX (published)
+);

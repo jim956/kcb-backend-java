@@ -1,0 +1,46 @@
+spring:
+  profiles:
+    active: dev
+  application:
+    name: kcb-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        username: ${spring.cloud.nacos.discovery.username}
+        password: ${spring.cloud.nacos.discovery.password}
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: auth-service
+          uri: lb://kcb-auth
+          predicates:
+            - Path=/api/auth/**,/api/me,/api/admin/login-audit,/api/admin/login-audit/**
+        - id: file-service
+          uri: lb://kcb-file
+          predicates:
+            - Path=/api/files/**,/api/upload-policies/**,/api/admin/policies/**,/api/admin/policy-audit,/api/admin/policy-audit/**
+        - id: timetable-service
+          uri: lb://kcb-timetable
+          predicates:
+            - Path=/api/me/terms/**,/api/me/timetable,/api/timetable-imports/**,/api/admin/tasks/**,/api/friends/**,/api/groups/**,/api/timetable-grants/**,/api/shared-timetables/**,/api/availability/**,/api/demo/**
+        - id: chat-websocket
+          uri: lb:ws://kcb-chat
+          predicates:
+            - Path=/api/chat/live
+        - id: chat-service
+          uri: lb://kcb-chat
+          predicates:
+            - Path=/api/conversations/**,/api/notifications/**,/api/archives/**,/api/message-search/**
+        - id: knowledge-service
+          uri: lb://kcb-knowledge
+          predicates:
+            - Path=/api/knowledge/**
+        - id: assistant-service
+          uri: lb://kcb-assistant
+          predicates:
+            - Path=/api/ai/**
+server:
+  port: 8088

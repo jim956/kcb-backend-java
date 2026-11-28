@@ -1,0 +1,38 @@
+server:
+  port: 8084
+  error:
+    include-message: always
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: kcb-chat
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        username: ${spring.cloud.nacos.discovery.username}
+        password: ${spring.cloud.nacos.discovery.password}
+    sentinel:
+      transport:
+        dashboard: ${spring.cloud.sentinel.transport.dashboard}
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 15000
+  data:
+    mongodb:
+      uri: ${spring.data.mongodb.uri}
+      username: ${spring.data.mongodb.username}
+      password: ${spring.data.mongodb.password}
+  rabbitmq:
+    host: ${spring.rabbitmq.host}
+    username: ${spring.rabbitmq.username}
+    password: ${spring.rabbitmq.password}
+
+kcb:
+  search-url: ${kcb.search-url}
+  internal-key: ${kcb.internal-key}

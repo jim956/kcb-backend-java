@@ -1,0 +1,68 @@
+server:
+  port: 8081
+  error:
+    include-message: always
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: kcb-auth
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        username: ${spring.cloud.nacos.discovery.username}
+        password: ${spring.cloud.nacos.discovery.password}
+    sentinel:
+      transport:
+        dashboard: ${spring.cloud.sentinel.transport.dashboard}
+      datasource:
+        flow:
+          nacos:
+            server-addr: ${spring.cloud.sentinel.datasource.flow.nacos.server-addr}
+            username: ${spring.cloud.sentinel.datasource.flow.nacos.username}
+            password: ${spring.cloud.sentinel.datasource.flow.nacos.password}
+            data-id: ${spring.application.name}-flow-rules
+            group-id: SENTINEL_GROUP
+            data-type: json
+            rule-type: flow
+        degrade:
+          nacos:
+            server-addr: ${spring.cloud.sentinel.datasource.degrade.nacos.server-addr}
+            username: ${spring.cloud.sentinel.datasource.degrade.nacos.username}
+            password: ${spring.cloud.sentinel.datasource.degrade.nacos.password}
+            data-id: ${spring.application.name}-degrade-rules
+            group-id: SENTINEL_GROUP
+            data-type: json
+            rule-type: degrade
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 15000
+  datasource:
+    url: ${spring.datasource.url}
+    username: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+  flyway:
+    table: auth_schema_history
+    baseline-on-migrate: true
+    baseline-version: 1
+  data:
+    redis:
+      host: ${spring.data.redis.host}
+      port: ${spring.data.redis.port}
+      password: ${spring.data.redis.password}
+      database: ${spring.data.redis.database}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+kcb:
+  jwt-key: ${kcb.jwt-key}
+  login-limit: ${kcb.login-limit}
+  login-window-seconds: ${kcb.login-window-seconds}
+  internal-key: ${kcb.internal-key}
