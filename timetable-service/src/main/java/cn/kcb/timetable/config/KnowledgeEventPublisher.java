@@ -3,11 +3,13 @@ package cn.kcb.timetable.config;
 import cn.kcb.timetable.entity.KnowledgeEventOutboxEntity;
 import cn.kcb.timetable.mapper.KnowledgeEventOutboxMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class KnowledgeEventPublisher {
     public record Message(String id, String doc, long version, boolean deleted) {
     }
@@ -15,13 +17,6 @@ public class KnowledgeEventPublisher {
     private final KnowledgeEventOutboxMapper events;
     private final RabbitTemplate rabbit;
     private final ObjectMapper json;
-
-    public KnowledgeEventPublisher(KnowledgeEventOutboxMapper events, RabbitTemplate rabbit,
-                                    ObjectMapper json) {
-        this.events = events;
-        this.rabbit = rabbit;
-        this.json = json;
-    }
 
     @Scheduled(fixedDelay = 5000)
     public void publish() throws Exception {

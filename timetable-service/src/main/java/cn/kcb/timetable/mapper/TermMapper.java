@@ -15,6 +15,12 @@ public interface TermMapper extends BaseMapper<TermEntity> {
                 .last("FOR UPDATE"));
     }
 
+    default TermEntity selectForUpdateById(long id) {
+        return selectOne(new LambdaQueryWrapper<TermEntity>()
+                .eq(TermEntity::getId, id)
+                .last("FOR UPDATE"));
+    }
+
     default void bump(long id) {
         update(null, new LambdaUpdateWrapper<TermEntity>()
                 .eq(TermEntity::getId, id)

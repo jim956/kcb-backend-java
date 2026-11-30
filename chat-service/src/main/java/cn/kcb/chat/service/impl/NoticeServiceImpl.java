@@ -6,6 +6,7 @@ import com.mongodb.client.model.Sorts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,14 +17,10 @@ import static com.mongodb.client.model.Updates.combine;
 import static com.mongodb.client.model.Updates.set;
 
 @Service
+@RequiredArgsConstructor
 public class NoticeServiceImpl implements NoticeService {
     private final NoticeMapper notices;
     private final RabbitTemplate rabbit;
-
-    public NoticeServiceImpl(NoticeMapper notices, RabbitTemplate rabbit) {
-        this.notices = notices;
-        this.rabbit = rabbit;
-    }
 
     @Override
     public Map<String, Object> notifications(long owner) {

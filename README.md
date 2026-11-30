@@ -64,6 +64,32 @@ gateway
 - `X-Internal-Key` 由 Feign 拦截器统一下发，值取自 `KCB_INTERNAL_KEY`（默认 `kcb-internal-dev-key`，生产必须覆盖）。
 - `/internal/ai/**` 使用 `X-Agent-Key`；`/internal/projections` 使用 `X-Projection-Key`。
 
+## 管理端接口
+
+所有 `/api/admin/**` 均需 `Authorization: Bearer <access token>`，且账号 `administrator=true`；普通用户返回 403。管理端只提供后端接口，前端页面仍由 `apps/admin` 按需接入。
+
+| 服务 | 路径 | 能力 |
+| --- | --- | --- |
+| auth | `/api/admin/accounts` | 账号分页、新建、改显示名/管理员/停用、重置密码、踢下线、批量操作、CSV 导出 |
+| auth | `/api/admin/login-guard` | 登录失败次数与统计窗口的读取/修改（乐观锁） |
+| auth | `/api/admin/audit` | 管理员操作审计与 CSV 导出 |
+| auth | `/api/admin/login-audit` | 登录风控审计与 CSV 导出 |
+| file | `/api/admin/files` | 全量文件分页/检索、详情、下载、删除、批量删除、容量统计、CSV 导出 |
+| file | `/api/admin/policies`、`/api/admin/policy-audit` | 上传策略维护与审计（原有） |
+| timetable | `/api/admin/timetable/terms` | 全量学期分页/详情/新建/修改/删除、批量删除、CSV 导出 |
+| timetable | `/api/admin/timetable/terms/{id}/courses` | 课程列表、新建、修改、删除 |
+| timetable | `/api/admin/timetable/terms/{id}/rules` | 排课规则列表、保存、删除、调课/停课、恢复例外 |
+| timetable | `/api/admin/tasks` | 导入任务分页、单条/批量重试、CSV 导出（原有分页与重试保留） |
+| knowledge | `/api/admin/knowledge` | 全量知识文档分页/检索、详情、切片查看、失败重试、删除、批量删除、CSV 导出 |
+| chat | `/api/admin/chat/archives` | 全量聊天档案分页、详情、行预览、删除、批量删除、CSV 导出 |
+| chat | `/api/admin/chat/conversations` | 会话汇总、原始消息分页、单条/批量删除、CSV 导出 |
+| chat | `/api/admin/chat/stats` | 档案/消息数量统计 |
+| assistant | `/api/admin/ai/rooms` | 全量 AI 会话分页、详情、消息/分支查看、删除、批量删除、CSV 导出 |
+| assistant | `/api/admin/ai/runs` | AI 运行记录分页/CSV 导出；运行中的任务可取消 |
+| assistant | `/api/admin/ai/usage` | 用量分页、汇总、CSV 导出 |
+
+登录风控参数首次启动时由 `KCB_LOGIN_LIMIT` / `KCB_LOGIN_WINDOW_SECONDS` 写入 `login_guard_config`，之后以管理端修改值为准。
+
 ## 数据库
 
 默认所有服务连接同一个 MySQL schema `kcb`，但**每张表只由一个服务写入**，Flyway 历史表按服务隔离：

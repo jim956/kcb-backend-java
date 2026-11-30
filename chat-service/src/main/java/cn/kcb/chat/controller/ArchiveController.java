@@ -10,6 +10,7 @@ import cn.kcb.chat.service.MessageSearchService;
 import cn.kcb.common.api.SearchFilter;
 import cn.kcb.common.api.SearchHit;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,17 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class ArchiveController {
     private final ArchiveService archives;
     private final MessageSearchService search;
     private final CurrentUserService users;
-
-    public ArchiveController(ArchiveService archives, MessageSearchService search,
-                             CurrentUserService users) {
-        this.archives = archives;
-        this.search = search;
-        this.users = users;
-    }
 
     @GetMapping("/archives")
     public List<ArchiveSummary> list(@RequestHeader("Authorization") String authorization) {

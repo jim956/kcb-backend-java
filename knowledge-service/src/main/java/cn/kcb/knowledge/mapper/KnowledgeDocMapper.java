@@ -2,10 +2,12 @@ package cn.kcb.knowledge.mapper;
 
 import cn.kcb.knowledge.entity.KnowledgeDocEntity;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
@@ -96,5 +98,44 @@ public interface KnowledgeDocMapper extends BaseMapper<KnowledgeDocEntity> {
                 .select(KnowledgeDocEntity::getId, KnowledgeDocEntity::getOwner,
                         KnowledgeDocEntity::getVersion, KnowledgeDocEntity::getState)
                 .in(KnowledgeDocEntity::getState, "ready", "deleted"));
+    }
+
+    default List<Map<String, Object>> adminPage(Long owner, String state, String query,
+                                                 int offset, int limit) {
+        return selectMaps(adminQuery(owner, state, query)
+                .select("id", "owner", "file_id", "name", "version", "state", "media_type",
+                        "error", "claimed")
+                .orderByDesc("id")
+                .last("LIMIT " + limit + " OFFSET " + offset));
+    }
+
+    default List<Map<String, Object>> exportRows(Long owner, String state, String query) {
+        return selectMaps(adminQuery(owner, state, query)
+                .select("id", "owner", "file_id", "name", "version", "state", "media_type",
+                        "error")
+                .orderByAsc("id")
+                .last("LIMIT 10000"));
+    }
+
+    private QueryWrapper<KnowledgeDocEntity> adminQuery(Long owner, String state, String query) {
+        String keyword = query == null ? "" : query.strip();
+        return new QueryWrapper<KnowledgeDocEntity>()
+                .eq(owner != null, "owner", owner)
+                .eq(state != null && !state.isBlank(), "state", state)
+                .like(!keyword.isEmpty(), "name", keyword);
+    }
+
+    default KnowledgeDocEntity findAny(String id) {
+        return selectById(id);
+    }
+
+    default int retry(String id) {
+        return update(null, new LambdaUpdateWrapper<KnowledgeDocEntity>()
+                .eq(KnowledgeDocEntity::getId, id)
+                .eq(KnowledgeDocEntity::getState, "failed")
+                .set(KnowledgeDocEntity::getState, "queued")
+                .set(KnowledgeDocEntity::getError, null)
+                .set(KnowledgeDocEntity::getClaimed, null)
+                .setSql("version=version+1"));
     }
 }

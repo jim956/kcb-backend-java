@@ -8,6 +8,7 @@ import cn.kcb.timetable.service.CurrentUserService;
 import cn.kcb.timetable.service.ImportService;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,14 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/timetable-imports")
+@RequiredArgsConstructor
 public class ImportController {
     private final ImportService imports;
     private final CurrentUserService users;
-
-    public ImportController(ImportService imports, CurrentUserService users) {
-        this.imports = imports;
-        this.users = users;
-    }
 
     @PostMapping
     public Map<String, String> create(@RequestHeader("Authorization") String authorization,

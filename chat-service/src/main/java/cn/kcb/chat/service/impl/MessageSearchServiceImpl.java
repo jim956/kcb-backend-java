@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -31,23 +32,15 @@ import static com.mongodb.client.model.Filters.ne;
 import static com.mongodb.client.model.Updates.set;
 
 @Service
+@RequiredArgsConstructor
 public class MessageSearchServiceImpl implements MessageSearchService {
     private final ChatMapper chat;
     private final ArchiveMapper archives;
     private final ChatService chatService;
     private final ArchiveService archiveService;
+    @Qualifier("searchRestClient")
     private final RestClient search;
     private boolean mapped;
-
-    public MessageSearchServiceImpl(ChatMapper chat, ArchiveMapper archives, ChatService chatService,
-                                    ArchiveService archiveService,
-                                    @Qualifier("searchRestClient") RestClient search) {
-        this.chat = chat;
-        this.archives = archives;
-        this.chatService = chatService;
-        this.archiveService = archiveService;
-        this.search = search;
-    }
 
     private void mapping(String source) {
         Map<String, Object> properties = new HashMap<>();

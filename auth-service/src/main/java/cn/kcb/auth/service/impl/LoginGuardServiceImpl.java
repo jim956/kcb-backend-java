@@ -1,10 +1,13 @@
 package cn.kcb.auth.service.impl;
 
+import cn.kcb.auth.entity.LoginGuardConfigEntity;
 import cn.kcb.auth.mapper.LoginAuditMapper;
+import cn.kcb.auth.mapper.LoginGuardConfigMapper;
 import cn.kcb.auth.service.LoginGuardService;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -14,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class LoginGuardServiceImpl implements LoginGuardService {
     private static final DefaultRedisScript<Long> WAIT = new DefaultRedisScript<>("""
             local wait = 0
@@ -33,16 +37,17 @@ public class LoginGuardServiceImpl implements LoginGuardService {
 
     private final StringRedisTemplate redis;
     private final LoginAuditMapper audits;
+    private final LoginGuardConfigMapper configs;
+    @Value("${kcb.login-limit}")
     private final int limit;
+    @Value("${kcb.login-window-seconds}")
     private final int window;
 
-    public LoginGuardServiceImpl(StringRedisTemplate redis, LoginAuditMapper audits,
-                                 @Value("${kcb.login-limit}") int limit,
-                                 @Value("${kcb.login-window-seconds}") int window) {
-        this.redis = redis;
-        this.audits = audits;
-        this.limit = limit;
-        this.window = window;
+    private int[] settings() {
+        LoginGuardConfigEntity config = configs.current();
+        return config == null
+                ? new int[]{limit, window}
+                : new int[]{config.getMaxFailures(), config.getWindowSeconds()};
     }
 
     private List<String> keys(String login, String source) {
@@ -52,7 +57,8 @@ public class LoginGuardServiceImpl implements LoginGuardService {
 
     @Override
     public void check(String login, String source) {
-        Long wait = redis.execute(WAIT, keys(login, source), Integer.toString(limit));
+        Long wait = redis.execute(WAIT, keys(login, source),
+                Integer.toString(settings()[0]));
         if (wait != null && wait > 0) {
             audits.audit(login, source, "restricted");
             throw new SlowDown(wait);
@@ -61,7 +67,7 @@ public class LoginGuardServiceImpl implements LoginGuardService {
 
     @Override
     public void failed(String login, String source) {
-        redis.execute(FAIL, keys(login, source), Integer.toString(window));
+        redis.execute(FAIL, keys(login, source), Integer.toString(settings()[1]));
         audits.audit(login, source, "bad_credentials");
         check(login, source);
     }

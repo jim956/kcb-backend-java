@@ -19,15 +19,15 @@ spring:
             - id: auth-service
               uri: lb://kcb-auth
               predicates:
-                - Path=/api/auth/**,/api/me,/api/admin/login-audit,/api/admin/login-audit/**
+                - Path=/api/auth/**,/api/me,/api/admin/login-audit,/api/admin/login-audit/**,/api/admin/accounts,/api/admin/accounts/**,/api/admin/login-guard,/api/admin/login-guard/**,/api/admin/audit,/api/admin/audit/**
             - id: file-service
               uri: lb://kcb-file
               predicates:
-                - Path=/api/files/**,/api/upload-policies/**,/api/admin/policies/**,/api/admin/policy-audit,/api/admin/policy-audit/**
+                - Path=/api/files/**,/api/upload-policies/**,/api/admin/policies/**,/api/admin/policy-audit,/api/admin/policy-audit/**,/api/admin/files,/api/admin/files/**
             - id: timetable-service
               uri: lb://kcb-timetable
               predicates:
-                - Path=/api/me/terms/**,/api/me/timetable,/api/timetable-imports/**,/api/admin/tasks/**,/api/friends/**,/api/groups/**,/api/timetable-grants/**,/api/shared-timetables/**,/api/availability/**,/api/demo/**
+                - Path=/api/me/terms/**,/api/me/timetable,/api/timetable-imports/**,/api/admin/tasks,/api/admin/tasks/**,/api/admin/timetable/**,/api/friends/**,/api/groups/**,/api/timetable-grants/**,/api/shared-timetables/**,/api/availability/**,/api/demo/**
             - id: chat-websocket
               uri: lb:ws://kcb-chat
               predicates:
@@ -35,14 +35,14 @@ spring:
             - id: chat-service
               uri: lb://kcb-chat
               predicates:
-                - Path=/api/conversations/**,/api/notifications/**,/api/archives/**,/api/message-search/**
+                - Path=/api/conversations/**,/api/notifications/**,/api/archives/**,/api/message-search/**,/api/admin/chat/**
             - id: knowledge-service
               uri: lb://kcb-knowledge
               predicates:
-                - Path=/api/knowledge/**
+                - Path=/api/knowledge/**,/api/admin/knowledge,/api/admin/knowledge/**
             - id: assistant-service
               uri: lb://kcb-assistant
               predicates:
-                - Path=/api/ai/**
+                - Path=/api/ai/**,/api/admin/ai/**
 server:
   port: 8088

@@ -11,6 +11,7 @@ import cn.kcb.knowledge.service.KnowledgeService;
 import cn.kcb.knowledge.service.ProjectionService;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,18 +28,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/knowledge")
+@RequiredArgsConstructor
 public class KnowledgeController {
     private final KnowledgeService knowledge;
     private final ObjectProvider<ProjectionService> projections;
     private final CurrentUserService users;
-
-    public KnowledgeController(KnowledgeService knowledge,
-                               ObjectProvider<ProjectionService> projections,
-                               CurrentUserService users) {
-        this.knowledge = knowledge;
-        this.projections = projections;
-        this.users = users;
-    }
 
     @GetMapping
     public List<KnowledgeDoc> list(@RequestHeader("Authorization") String authorization) {

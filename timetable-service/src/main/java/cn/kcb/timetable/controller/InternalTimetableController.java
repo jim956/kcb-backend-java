@@ -8,6 +8,7 @@ import cn.kcb.common.api.Week;
 import cn.kcb.timetable.service.ScheduleService;
 import java.time.LocalDate;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,12 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/internal/timetable")
+@RequiredArgsConstructor
 public class InternalTimetableController {
     private final ScheduleService schedule;
-
-    public InternalTimetableController(ScheduleService schedule) {
-        this.schedule = schedule;
-    }
 
     @GetMapping("/terms")
     public List<Term> terms(@RequestParam("owner") long owner) {

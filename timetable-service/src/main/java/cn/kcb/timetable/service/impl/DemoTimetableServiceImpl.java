@@ -10,9 +10,11 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class DemoTimetableServiceImpl implements DemoTimetableService {
     private static final LocalDate MONDAY = LocalDate.of(2026, 9, 7);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -22,10 +24,6 @@ public class DemoTimetableServiceImpl implements DemoTimetableService {
     );
 
     private final DemoLessonMapper lessons;
-
-    public DemoTimetableServiceImpl(DemoLessonMapper lessons) {
-        this.lessons = lessons;
-    }
 
     @Override
     public DemoWeek getWeek() {

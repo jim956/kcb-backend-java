@@ -27,4 +27,8 @@ public interface ImportService {
     List<Map<String, Object>> tasks(String state, int offset);
 
     void retry(long operatorId, String id);
+
+    Map<String, Object> retryBatch(long operatorId, List<String> ids);
+
+    List<Map<String, Object>> exportTasks(String state);
 }

@@ -13,6 +13,7 @@ import com.mongodb.client.model.Sorts;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,16 +32,11 @@ import static com.mongodb.client.model.Updates.set;
 import static com.mongodb.client.model.Updates.setOnInsert;
 
 @Service
+@RequiredArgsConstructor
 public class ChatServiceImpl implements ChatService {
     private final ChatMapper chat;
     private final NoticeMapper notices;
     private final SocialClient social;
-
-    public ChatServiceImpl(ChatMapper chat, NoticeMapper notices, SocialClient social) {
-        this.chat = chat;
-        this.notices = notices;
-        this.social = social;
-    }
 
     @Override
     public List<String> visible(long owner) {
@@ -148,7 +144,8 @@ public class ChatServiceImpl implements ChatService {
     public List<ChatMessage> page(long owner, String conversation, long after, int limit) {
         List<Long> members = members(owner, conversation);
         List<ChatMessage> rows = new ArrayList<>();
-        chat.messages().find(and(eq("conversation", conversation), gt("seq", after)))
+        chat.messages().find(and(eq("conversation", conversation), gt("seq", after),
+                        ne("deleted", true)))
                 .sort(Sorts.ascending("seq"))
                 .limit(Math.max(1, Math.min(100, limit)))
                 .forEach(doc -> rows.add(view(doc, members)));

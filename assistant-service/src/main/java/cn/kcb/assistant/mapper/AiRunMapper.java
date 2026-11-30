@@ -67,4 +67,18 @@ public interface AiRunMapper extends BaseMapper<AiRunEntity> {
                 .lt(AiRunEntity::getUpdated, LocalDateTime.now().minusMinutes(15)))
                 .stream().map(AiRunEntity::getId).toList();
     }
+
+    default int cancel(String id) {
+        return update(null, new LambdaUpdateWrapper<AiRunEntity>()
+                .eq(AiRunEntity::getId, id)
+                .eq(AiRunEntity::getState, "running")
+                .set(AiRunEntity::getState, "failed")
+                .set(AiRunEntity::getError, "管理员取消"));
+    }
+
+    default long runningInRoom(String room) {
+        return selectCount(new LambdaQueryWrapper<AiRunEntity>()
+                .eq(AiRunEntity::getState, "running")
+                .apply("branch IN (SELECT id FROM ai_branch WHERE room = {0})", room));
+    }
 }

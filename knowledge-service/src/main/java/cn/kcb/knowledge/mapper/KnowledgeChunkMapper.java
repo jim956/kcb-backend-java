@@ -19,4 +19,9 @@ public interface KnowledgeChunkMapper extends BaseMapper<KnowledgeChunkEntity> {
         delete(new LambdaQueryWrapper<KnowledgeChunkEntity>()
                 .eq(KnowledgeChunkEntity::getDoc, doc));
     }
+
+    default int countByDoc(String doc) {
+        return selectCount(new LambdaQueryWrapper<KnowledgeChunkEntity>()
+                .eq(KnowledgeChunkEntity::getDoc, doc)).intValue();
+    }
 }

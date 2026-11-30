@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
 import org.neo4j.driver.Driver;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -47,6 +48,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @ConditionalOnProperty(name = "kcb.projections", havingValue = "true")
+@RequiredArgsConstructor
 public class ProjectionServiceImpl implements ProjectionService {
     private final KnowledgeDocMapper docs;
     private final KnowledgeChunkMapper chunks;
@@ -56,24 +58,8 @@ public class ProjectionServiceImpl implements ProjectionService {
     private final RabbitTemplate rabbit;
     private final ObjectMapper json;
     private final Driver neo;
+    @Qualifier("searchRestClient")
     private final RestClient search;
-
-    public ProjectionServiceImpl(KnowledgeDocMapper docs, KnowledgeChunkMapper chunks,
-                                 KnowledgeEventMapper events,
-                                 ProjectionCheckpointMapper checkpoints,
-                                 TimetableClient timetable, RabbitTemplate rabbit, ObjectMapper json,
-                                 Driver neo,
-                                 @Qualifier("searchRestClient") RestClient search) {
-        this.docs = docs;
-        this.chunks = chunks;
-        this.events = events;
-        this.checkpoints = checkpoints;
-        this.timetable = timetable;
-        this.rabbit = rabbit;
-        this.json = json;
-        this.neo = neo;
-        this.search = search;
-    }
 
     @Override
     @Transactional

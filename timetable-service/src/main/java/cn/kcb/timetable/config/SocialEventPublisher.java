@@ -3,11 +3,13 @@ package cn.kcb.timetable.config;
 import cn.kcb.timetable.entity.SocialEventEntity;
 import cn.kcb.timetable.mapper.SocialEventMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class SocialEventPublisher {
     public record Message(String id, long recipient, String kind, String source) {
     }
@@ -15,12 +17,6 @@ public class SocialEventPublisher {
     private final SocialEventMapper events;
     private final RabbitTemplate rabbit;
     private final ObjectMapper json;
-
-    public SocialEventPublisher(SocialEventMapper events, RabbitTemplate rabbit, ObjectMapper json) {
-        this.events = events;
-        this.rabbit = rabbit;
-        this.json = json;
-    }
 
     @Scheduled(fixedDelay = 2500)
     public void publish() throws Exception {

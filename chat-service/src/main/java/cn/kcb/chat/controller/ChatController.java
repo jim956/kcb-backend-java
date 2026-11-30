@@ -8,6 +8,7 @@ import cn.kcb.chat.service.CurrentUserService;
 import cn.kcb.chat.service.NoticeService;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,16 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class ChatController {
     private final ChatService chat;
     private final NoticeService notices;
     private final CurrentUserService users;
-
-    public ChatController(ChatService chat, NoticeService notices, CurrentUserService users) {
-        this.chat = chat;
-        this.notices = notices;
-        this.users = users;
-    }
 
     @GetMapping("/conversations")
     public List<String> conversations(@RequestHeader("Authorization") String authorization) {

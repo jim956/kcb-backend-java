@@ -3,17 +3,15 @@ package cn.kcb.timetable.service.impl;
 import cn.kcb.common.api.AuthUser;
 import cn.kcb.common.feign.AuthClient;
 import cn.kcb.timetable.service.CurrentUserService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class CurrentUserServiceImpl implements CurrentUserService {
     private final AuthClient auth;
-
-    public CurrentUserServiceImpl(AuthClient auth) {
-        this.auth = auth;
-    }
 
     @Override
     public long id(String authorization) {

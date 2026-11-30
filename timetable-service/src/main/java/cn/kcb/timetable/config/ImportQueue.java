@@ -1,24 +1,18 @@
 package cn.kcb.timetable.config;
 
 import cn.kcb.timetable.service.ImportService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ImportQueue {
     private final ImportService imports;
     private final cn.kcb.timetable.mapper.TimetableImportMapper mapper;
     private final RabbitTemplate rabbit;
-
-    public ImportQueue(ImportService imports,
-                       cn.kcb.timetable.mapper.TimetableImportMapper mapper,
-                       RabbitTemplate rabbit) {
-        this.imports = imports;
-        this.mapper = mapper;
-        this.rabbit = rabbit;
-    }
 
     @Scheduled(fixedDelay = 5000)
     public void dispatch() {

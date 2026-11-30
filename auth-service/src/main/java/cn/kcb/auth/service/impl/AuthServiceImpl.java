@@ -74,6 +74,10 @@ public class AuthServiceImpl implements AuthService {
             guard.failed(login, source);
             throw denied();
         }
+        if (Boolean.TRUE.equals(account.getDisabled())) {
+            audits.audit(login, source, "disabled");
+            throw denied();
+        }
         String id = UUID.randomUUID().toString();
         TokensResponse result = issue(id, account.getId());
         sessions.open(id, account.getId(), digest(result.refreshToken()));
@@ -140,7 +144,7 @@ public class AuthServiceImpl implements AuthService {
 
     private Account account(long id) {
         Account account = accounts.selectById(id);
-        if (account == null) {
+        if (account == null || Boolean.TRUE.equals(account.getDisabled())) {
             throw denied();
         }
         return account;

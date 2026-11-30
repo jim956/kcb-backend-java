@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class ImportServiceImpl implements ImportService {
     private final TimetableImportMapper imports;
     private final TaskAuditMapper audits;
@@ -39,17 +41,6 @@ public class ImportServiceImpl implements ImportService {
     private final ImportParser parser;
     private final ObjectMapper json;
     private final FileClient files;
-
-    public ImportServiceImpl(TimetableImportMapper imports, TaskAuditMapper audits,
-                             ScheduleService schedule, ImportParser parser, ObjectMapper json,
-                             FileClient files) {
-        this.imports = imports;
-        this.audits = audits;
-        this.schedule = schedule;
-        this.parser = parser;
-        this.json = json;
-        this.files = files;
-    }
 
     @Override
     public String create(long owner, String authorization, CreateImport command) {
@@ -261,6 +252,41 @@ public class ImportServiceImpl implements ImportService {
         if (imports.retry(id) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "任务状态已变化");
         }
+        audit(operatorId, id);
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> retryBatch(long operatorId, List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw bad("请选择任务");
+        }
+        if (ids.size() > 200) {
+            throw bad("单次最多重试 200 个任务");
+        }
+        List<String> applied = new ArrayList<>();
+        List<Map<String, String>> skipped = new ArrayList<>();
+        for (String id : ids) {
+            if (id == null || id.isBlank()) {
+                skipped.add(Map.of("id", "", "reason", "任务 ID 为空"));
+                continue;
+            }
+            if (imports.retry(id) == 1) {
+                audit(operatorId, id);
+                applied.add(id);
+            } else {
+                skipped.add(Map.of("id", id, "reason", "任务不存在或不是失败状态"));
+            }
+        }
+        return Map.of("applied", applied, "skipped", skipped);
+    }
+
+    @Override
+    public List<Map<String, Object>> exportTasks(String state) {
+        return imports.exportRows(state);
+    }
+
+    private void audit(long operatorId, String id) {
         TaskAuditEntity audit = new TaskAuditEntity();
         audit.setOperatorId(operatorId);
         audit.setTaskId(id);

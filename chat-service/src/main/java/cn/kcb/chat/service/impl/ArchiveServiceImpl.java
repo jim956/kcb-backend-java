@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
@@ -41,16 +42,11 @@ import static com.mongodb.client.model.Updates.set;
 import static com.mongodb.client.model.Updates.unset;
 
 @Service
+@RequiredArgsConstructor
 public class ArchiveServiceImpl implements ArchiveService {
     private final ArchiveMapper archives;
     private final MongoClient mongo;
     private final FileClient files;
-
-    public ArchiveServiceImpl(ArchiveMapper archives, MongoClient mongo, FileClient files) {
-        this.archives = archives;
-        this.mongo = mongo;
-        this.files = files;
-    }
 
     @Override
     public Document owned(long owner, String id) {

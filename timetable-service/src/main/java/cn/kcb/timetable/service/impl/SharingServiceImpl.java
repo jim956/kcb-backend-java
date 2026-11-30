@@ -38,12 +38,14 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class SharingServiceImpl implements SharingService {
     private static final Pattern GROUP = Pattern.compile("g[1-9][0-9]{0,17}");
     private static final Pattern FRIEND = Pattern.compile("f[1-9][0-9]{0,17}\\.[1-9][0-9]{0,17}");
@@ -55,19 +57,6 @@ public class SharingServiceImpl implements SharingService {
     private final EmptyWeekMapper emptyWeeks;
     private final SocialEventMapper events;
     private final ScheduleService schedule;
-
-    public SharingServiceImpl(FriendshipMapper friendships, StudyGroupMapper groups,
-                              GroupMemberMapper members, TimetableGrantMapper grants,
-                              EmptyWeekMapper emptyWeeks, SocialEventMapper events,
-                              ScheduleService schedule) {
-        this.friendships = friendships;
-        this.groups = groups;
-        this.members = members;
-        this.grants = grants;
-        this.emptyWeeks = emptyWeeks;
-        this.events = events;
-        this.schedule = schedule;
-    }
 
     @Override
     public List<Friend> friends(long owner) {

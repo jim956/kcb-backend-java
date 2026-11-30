@@ -23,4 +23,10 @@ public interface LoginAuditMapper extends BaseMapper<LoginAudit> {
                 .orderByDesc("id")
                 .last("LIMIT 100 OFFSET " + offset));
     }
+
+    default List<Map<String, Object>> exportAll() {
+        return selectMaps(new QueryWrapper<LoginAudit>()
+                .select("id", "login", "source", "result", "created_at")
+                .orderByAsc("id"));
+    }
 }

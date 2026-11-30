@@ -127,4 +127,18 @@ public interface TimetableImportMapper extends BaseMapper<TimetableImportEntity>
                 .set(TimetableImportEntity::getDispatched, null)
                 .setIncrBy(TimetableImportEntity::getVersion, 1));
     }
+
+    default int countByTerm(long termId) {
+        return selectCount(new LambdaQueryWrapper<TimetableImportEntity>()
+                .eq(TimetableImportEntity::getTermId, termId)).intValue();
+    }
+
+    default List<Map<String, Object>> exportRows(String state) {
+        return selectMaps(new QueryWrapper<TimetableImportEntity>()
+                .select("id", "owner", "term_id", "format", "state", "error", "version",
+                        "inserted", "dispatched")
+                .eq(state != null && !state.isEmpty(), "state", state)
+                .orderByAsc("id")
+                .last("LIMIT 10000"));
+    }
 }

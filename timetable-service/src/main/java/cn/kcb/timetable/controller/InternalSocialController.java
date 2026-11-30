@@ -4,6 +4,7 @@ import cn.kcb.common.api.AvailabilityMatch;
 import cn.kcb.common.api.MatchResult;
 import cn.kcb.timetable.service.SharingService;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,12 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/internal/social")
+@RequiredArgsConstructor
 public class InternalSocialController {
     private final SharingService sharing;
-
-    public InternalSocialController(SharingService sharing) {
-        this.sharing = sharing;
-    }
 
     @GetMapping("/visible")
     public List<String> visible(@RequestParam("owner") long owner) {

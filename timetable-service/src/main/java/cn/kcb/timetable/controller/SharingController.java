@@ -12,6 +12,7 @@ import cn.kcb.timetable.service.CurrentUserService;
 import cn.kcb.timetable.service.SharingService;
 import java.time.LocalDate;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,14 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class SharingController {
     private final SharingService sharing;
     private final CurrentUserService users;
-
-    public SharingController(SharingService sharing, CurrentUserService users) {
-        this.sharing = sharing;
-        this.users = users;
-    }
 
     @GetMapping("/friends")
     public List<Friend> friends(@RequestHeader("Authorization") String authorization) {

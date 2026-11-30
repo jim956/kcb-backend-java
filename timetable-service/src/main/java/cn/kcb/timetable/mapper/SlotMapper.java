@@ -13,4 +13,9 @@ public interface SlotMapper extends BaseMapper<SlotEntity> {
                 .eq(SlotEntity::getTermId, term)
                 .orderByAsc(SlotEntity::getNumber));
     }
+
+    default int deleteByTerm(long term) {
+        return delete(new LambdaQueryWrapper<SlotEntity>()
+                .eq(SlotEntity::getTermId, term));
+    }
 }

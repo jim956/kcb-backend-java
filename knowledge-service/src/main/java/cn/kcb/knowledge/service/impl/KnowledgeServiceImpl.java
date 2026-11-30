@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,6 +48,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class KnowledgeServiceImpl implements KnowledgeService {
     private final KnowledgeDocMapper docs;
     private final KnowledgeChunkMapper chunks;
@@ -55,24 +57,10 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     private final FileClient files;
     private final TransactionTemplate transactions;
     private final ObjectMapper json;
+    @Qualifier("agentRestClient")
     private final RestClient agent;
+    @Value("${kcb.vectors:false}")
     private final boolean vectors;
-
-    public KnowledgeServiceImpl(KnowledgeDocMapper docs, KnowledgeChunkMapper chunks,
-                                KnowledgeEventMapper events, ObjectProvider<ProjectionService> projections,
-                                FileClient files, TransactionTemplate transactions, ObjectMapper json,
-                                @Qualifier("agentRestClient") RestClient agent,
-                                @Value("${kcb.vectors:false}") boolean vectors) {
-        this.docs = docs;
-        this.chunks = chunks;
-        this.events = events;
-        this.projections = projections;
-        this.files = files;
-        this.transactions = transactions;
-        this.json = json;
-        this.agent = agent;
-        this.vectors = vectors;
-    }
 
     @Override
     public List<KnowledgeDoc> list(long owner) {

@@ -8,6 +8,7 @@ import cn.kcb.common.api.KnowledgeSegment;
 import cn.kcb.knowledge.service.KnowledgeService;
 import cn.kcb.knowledge.service.ProjectionService;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,15 +21,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/internal/knowledge")
+@RequiredArgsConstructor
 public class InternalKnowledgeController {
     private final KnowledgeService knowledge;
     private final ObjectProvider<ProjectionService> projections;
-
-    public InternalKnowledgeController(KnowledgeService knowledge,
-                                       ObjectProvider<ProjectionService> projections) {
-        this.knowledge = knowledge;
-        this.projections = projections;
-    }
 
     @GetMapping("/documents")
     public List<KnowledgeDoc> documents(@RequestParam("owner") long owner) {

@@ -14,4 +14,11 @@ public interface PolicyAuditMapper extends BaseMapper<PolicyAudit> {
                 .orderByDesc("id")
                 .last("LIMIT 100 OFFSET " + offset));
     }
+
+    default List<Map<String, Object>> exportAll() {
+        return selectMaps(new QueryWrapper<PolicyAudit>()
+                .select("id", "operator_id", "purpose", "old_value", "new_value", "created_at")
+                .orderByAsc("id")
+                .last("LIMIT 10000"));
+    }
 }

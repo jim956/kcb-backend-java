@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,16 +21,11 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class FileServiceImpl implements FileService {
     private final PrivateFileMapper files;
     private final PolicyService policies;
     private final FileStorage storage;
-
-    public FileServiceImpl(PrivateFileMapper files, PolicyService policies, FileStorage storage) {
-        this.files = files;
-        this.policies = policies;
-        this.storage = storage;
-    }
 
     @Override
     public FilePolicy policy(String purpose) {

@@ -9,6 +9,7 @@ import cn.kcb.timetable.service.CurrentUserService;
 import cn.kcb.timetable.service.ScheduleService;
 import java.time.LocalDate;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,14 +26,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/me")
+@RequiredArgsConstructor
 public class ScheduleController {
     private final ScheduleService schedule;
     private final CurrentUserService users;
-
-    public ScheduleController(ScheduleService schedule, CurrentUserService users) {
-        this.schedule = schedule;
-        this.users = users;
-    }
 
     @GetMapping("/terms")
     public List<Term> terms(@RequestHeader("Authorization") String authorization) {

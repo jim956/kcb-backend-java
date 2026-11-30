@@ -8,6 +8,7 @@ import cn.kcb.file.service.FileService;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -27,14 +28,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class FileController {
     private final AuthClient auth;
     private final FileService files;
-
-    public FileController(AuthClient auth, FileService files) {
-        this.auth = auth;
-        this.files = files;
-    }
 
     @GetMapping("/upload-policies/{purpose}")
     public FilePolicy policy(@RequestHeader("Authorization") String authorization,

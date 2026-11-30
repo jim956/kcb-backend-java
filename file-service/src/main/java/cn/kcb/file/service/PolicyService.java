@@ -15,4 +15,6 @@ public interface PolicyService {
     void update(long operatorId, String purpose, long maxBytes, long version);
 
     List<Map<String, Object>> audit(int offset);
+
+    List<Map<String, Object>> auditExport();
 }

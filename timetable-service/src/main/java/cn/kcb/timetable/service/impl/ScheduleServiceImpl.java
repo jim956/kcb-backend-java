@@ -43,12 +43,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class ScheduleServiceImpl implements ScheduleService {
     private final TermMapper terms;
     private final SlotMapper slots;
@@ -57,18 +59,6 @@ public class ScheduleServiceImpl implements ScheduleService {
     private final ScheduleExceptionMapper exceptions;
     private final KnowledgeEventOutboxMapper events;
     private final Clock clock;
-
-    public ScheduleServiceImpl(TermMapper terms, SlotMapper slots, CourseMapper courses,
-                               CourseRuleMapper rules, ScheduleExceptionMapper exceptions,
-                               KnowledgeEventOutboxMapper events, Clock clock) {
-        this.terms = terms;
-        this.slots = slots;
-        this.courses = courses;
-        this.rules = rules;
-        this.exceptions = exceptions;
-        this.events = events;
-        this.clock = clock;
-    }
 
     @Override
     public List<Term> terms(long owner) {

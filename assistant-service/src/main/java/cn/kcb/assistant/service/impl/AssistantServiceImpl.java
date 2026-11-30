@@ -52,6 +52,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -63,6 +64,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class AssistantServiceImpl implements AssistantService {
     private final AiRoomMapper rooms;
     private final AiBranchMapper branches;
@@ -77,34 +79,12 @@ public class AssistantServiceImpl implements AssistantService {
     private final SocialClient social;
     private final ChatClient chat;
     private final KnowledgeClient knowledge;
+    @Qualifier("agentRestClient")
     private final RestClient agent;
+    @Value("${kcb.ai-daily-limit:30}")
     private final int quota;
     private final ExecutorService workers = new ThreadPoolExecutor(2, 4, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(16));
-
-    public AssistantServiceImpl(AiRoomMapper rooms, AiBranchMapper branches,
-                                AiMessageMapper messages, AiRunMapper runs, AiEventMapper events,
-                                AiUsageMapper usage, TransactionTemplate transactions,
-                                ObjectMapper json, FileClient files, TimetableClient timetable,
-                                SocialClient social, ChatClient chat, KnowledgeClient knowledge,
-                                @Qualifier("agentRestClient") RestClient agent,
-                                @Value("${kcb.ai-daily-limit:30}") int quota) {
-        this.rooms = rooms;
-        this.branches = branches;
-        this.messages = messages;
-        this.runs = runs;
-        this.events = events;
-        this.usage = usage;
-        this.transactions = transactions;
-        this.json = json;
-        this.files = files;
-        this.timetable = timetable;
-        this.social = social;
-        this.chat = chat;
-        this.knowledge = knowledge;
-        this.agent = agent;
-        this.quota = quota;
-    }
 
     private static String id() {
         return UUID.randomUUID().toString();
